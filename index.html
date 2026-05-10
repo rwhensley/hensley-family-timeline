@@ -5,12 +5,26 @@
   <title>Hensley Genealogy Vertical Timeline</title>
   <style>
     body { font-family: Arial, sans-serif; background: #fdfdfd; padding: 20px; }
-    .timeline-container { position: relative; width: 600px; margin: auto; padding: 20px 0; }
+    .timeline-container { position: relative; width: min(600px, 100%); margin: auto; padding: 20px 0; }
     .timeline-line { position: absolute; left: 50px; top: 0; bottom: 0; width: 4px; background: #2196F3; }
-    .event { position: absolute; left: 60px; width: 500px; }
-    .dot { position: absolute; left: -22px; top: 8px; width: 12px; height: 12px; background: #FF9800; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 2px #2196F3; cursor: pointer; }
+    .event { position: absolute; left: 60px; width: calc(100% - 80px); }
+    .dot { position: absolute; left: -22px; top: 8px; width: 12px; height: 12px; background: #FF9800; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 2px #2196F3; cursor: default; }
+    .dot.has-detail { cursor: help; }
+    .dot.has-detail::before {
+      content: "";
+      position: absolute;
+      right: -5px;
+      top: -5px;
+      width: 6px;
+      height: 6px;
+      background: #333;
+      border: 1px solid #fff;
+      border-radius: 50%;
+    }
+    .dot:focus { outline: 3px solid rgba(33, 150, 243, 0.4); outline-offset: 4px; }
     /* Custom tooltip with slightly smaller text */
-    .dot:hover::after {
+    .dot.has-detail:hover::after,
+    .dot.has-detail:focus::after {
       content: attr(data-detail);
       position: absolute;
       left: 20px;
@@ -29,6 +43,19 @@
     .event-desc { margin: 0; color: #555; }
     h1 { text-align:center; color:#2196F3; }
     h2 { text-align:center; color:#2196F3; font-weight:normal; margin-top: -10px; }
+    @media (max-width: 520px) {
+      body { padding: 12px; }
+      .timeline-line { left: 28px; }
+      .event { left: 38px; width: calc(100% - 48px); }
+      .dot { left: -18px; }
+      .dot.has-detail:hover::after,
+      .dot.has-detail:focus::after {
+        left: 0;
+        top: 22px;
+        max-width: min(280px, 70vw);
+        font-size: 16px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -36,7 +63,128 @@
   <h2>With Limited Assumptions</h2>
   <div class="timeline-container" id="timeline"></div>
   <script>
-    const events = [{"plotDate": "1821-01-01", "displayDate": "1821-1824", "description": "James Hensley & Wm Pryor in Texas Old 300", "detail": "Stephen F. Austin land grant records"}, {"plotDate": "1821-01-01", "displayDate": "1821-1824", "description": "Harriet Pryor in Texas by age of 15-18", "detail": "Pine Grove household census"}, {"plotDate": "1823-01-01", "displayDate": "1823", "description": "James Hensley m. Elizabeth Weaver", "detail": "From TN marriage bond also signed by Nathan Brookshire"}, {"plotDate": "1826-01-01", "displayDate": "1826", "description": "Alticerry Barton born to Harriet Pryor Barton", "detail": "Cumulatively proven with probates that show Alcy inheriting equally to other known children of Harriet"}, {"plotDate": "1826-01-01", "displayDate": "1826", "description": "Harriet m. Roberts", "detail": "Evidenced by Fort Bend marriage license #76"}, {"plotDate": "1826-01-01", "displayDate": "1826", "description": "Joel Hensley born to Elizabeth Weaver and James", "detail": "Assumed - there is no direct evidence yet found"}, {"plotDate": "1828-01-01", "displayDate": "1828", "description": "Harmon Hensley in Texas 2nd Colony", "detail": "Stephen F. Austin land grant records"}, {"plotDate": "1831-01-01", "displayDate": "1831", "description": "Elizabeth Weaver Hensley dies (by 1831)", "detail": "\"By 1831\" because James remarried in 1831, but saw no later mention"}, {"plotDate": "1831-01-01", "displayDate": "1831", "description": "James Hensley m. Rebecca Cooper"}, {"plotDate": "1840-01-01", "displayDate": "1840", "description": "James Hensley dies at 39 years old", "detail": "Evidenced by a grand jury transcription done by historian Carolyn Erickson"}, {"plotDate": "1848-01-01", "displayDate": "1848", "description": "Alticerry m. Joel Hensley", "detail": "Evidence includes Fort Bend marriage license #140"}, {"plotDate": "1849-01-01", "displayDate": "1849", "description": "Edward Howard born to Alcy and Joel Hensley", "detail": "Evidence includes Texas 1850 census"}, {"plotDate": "1852-01-01", "displayDate": "1852", "description": "Joel Hensley dies at 26 years old"}, {"plotDate": "1852-01-01", "displayDate": "1852", "description": "Alticerry m. Decker"}, {"plotDate": "1854-01-01", "displayDate": "1854", "description": "Alticerry m. Hinds", "detail": "Evidence includes Fort Bend marriage license #166"}, {"plotDate": "1854-01-01", "displayDate": "1854", "description": "James Henlsey Probate case names heirs"}, {"plotDate": "1854-01-01", "displayDate": "1854", "description": "Harriet attests in probate(s) she is Alcy's mother", "detail": "Fort Bend Probate(s)"}, {"plotDate": "1860-01-01", "displayDate": "1860", "description": "Laura Hinds born to Alticerry"}, {"plotDate": "1860-01-01", "displayDate": "1860", "description": "Alticerry Hinds dies", "detail": "Evidence includes Texas 1860 mortality schedule"}, {"plotDate": "1873-01-01", "displayDate": "1873", "description": "Edward Howard Hensley m. Sally Westbrook"}, {"plotDate": "1890-01-01", "displayDate": "1890", "description": "Clyde Hensley, Sr. born to Sally Westbrook Hensley", "detail": "Birth certificate for Clyde Hensley, Sr."}];
+    const events = [
+      {
+        "plotDate": "1821-01-01",
+        "displayDate": "1821-1824",
+        "description": "James Hensley & Wm Pryor in Texas Old 300",
+        "detail": "Stephen F. Austin land grant records"
+      },
+      {
+        "plotDate": "1821-01-01",
+        "displayDate": "1821-1824",
+        "description": "Harriet Pryor in Texas by age of 15-18",
+        "detail": "Pine Grove household census"
+      },
+      {
+        "plotDate": "1823-01-01",
+        "displayDate": "1823",
+        "description": "James Hensley m. Elizabeth Weaver",
+        "detail": "From TN marriage bond also signed by Nathan Brookshire"
+      },
+      {
+        "plotDate": "1826-01-01",
+        "displayDate": "1826",
+        "description": "Alticerry Barton born to Harriet Pryor Barton",
+        "detail": "Cumulatively proven with probates that show Alcy inheriting equally to other known children of Harriet"
+      },
+      {
+        "plotDate": "1826-01-01",
+        "displayDate": "1826",
+        "description": "Harriet m. Roberts",
+        "detail": "Evidenced by Fort Bend marriage license #76"
+      },
+      {
+        "plotDate": "1826-01-01",
+        "displayDate": "1826",
+        "description": "Joel Hensley born to Elizabeth Weaver and James",
+        "detail": "Assumed - there is no direct evidence yet found"
+      },
+      {
+        "plotDate": "1828-01-01",
+        "displayDate": "1828",
+        "description": "Harmon Hensley in Texas 2nd Colony",
+        "detail": "Stephen F. Austin land grant records"
+      },
+      {
+        "plotDate": "1831-01-01",
+        "displayDate": "1831",
+        "description": "Elizabeth Weaver Hensley dies (by 1831)",
+        "detail": "\"By 1831\" because James remarried in 1831, but saw no later mention"
+      },
+      {
+        "plotDate": "1831-01-01",
+        "displayDate": "1831",
+        "description": "James Hensley m. Rebecca Cooper"
+      },
+      {
+        "plotDate": "1840-01-01",
+        "displayDate": "1840",
+        "description": "James Hensley dies at 39 years old",
+        "detail": "Evidenced by a grand jury transcription done by historian Carolyn Erickson"
+      },
+      {
+        "plotDate": "1848-01-01",
+        "displayDate": "1848",
+        "description": "Alticerry m. Joel Hensley",
+        "detail": "Evidence includes Fort Bend marriage license #140"
+      },
+      {
+        "plotDate": "1849-01-01",
+        "displayDate": "1849",
+        "description": "Edward Howard born to Alcy and Joel Hensley",
+        "detail": "Evidence includes Texas 1850 census"
+      },
+      {
+        "plotDate": "1852-01-01",
+        "displayDate": "1852",
+        "description": "Joel Hensley dies at 26 years old"
+      },
+      {
+        "plotDate": "1852-01-01",
+        "displayDate": "1852",
+        "description": "Alticerry m. Decker"
+      },
+      {
+        "plotDate": "1854-01-01",
+        "displayDate": "1854",
+        "description": "Alticerry m. Hinds",
+        "detail": "Evidence includes Fort Bend marriage license #166"
+      },
+      {
+        "plotDate": "1854-01-01",
+        "displayDate": "1854",
+        "description": "James Hensley Probate case names heirs"
+      },
+      {
+        "plotDate": "1854-01-01",
+        "displayDate": "1854",
+        "description": "Harriet attests in probate(s) she is Alcy's mother",
+        "detail": "Fort Bend Probate(s)"
+      },
+      {
+        "plotDate": "1860-01-01",
+        "displayDate": "1860",
+        "description": "Laura Hinds born to Alticerry"
+      },
+      {
+        "plotDate": "1860-01-01",
+        "displayDate": "1860",
+        "description": "Alticerry Hinds dies",
+        "detail": "Evidence includes Texas 1860 mortality schedule"
+      },
+      {
+        "plotDate": "1873-01-01",
+        "displayDate": "1873",
+        "description": "Edward Howard Hensley m. Sally Westbrook"
+      },
+      {
+        "plotDate": "1890-01-01",
+        "displayDate": "1890",
+        "description": "Clyde Hensley, Sr. born to Sally Westbrook Hensley",
+        "detail": "Birth certificate for Clyde Hensley, Sr."
+      }
+    ];
 
     events.sort((a, b) => new Date(a.plotDate) - new Date(b.plotDate));
     const msPerDay = 1000*60*60*24;
@@ -65,7 +213,14 @@
 
       const dot = document.createElement('div');
       dot.className = 'dot';
-      if (e.detail) dot.setAttribute('data-detail', e.detail);
+      if (e.detail) {
+        dot.classList.add('has-detail');
+        dot.setAttribute('data-detail', e.detail);
+        dot.setAttribute('tabindex', '0');
+        dot.setAttribute('aria-label', e.displayDate + ': ' + e.description + '. Evidence: ' + e.detail);
+      } else {
+        dot.setAttribute('aria-hidden', 'true');
+      }
       evt.appendChild(dot);
 
       const dateEl = document.createElement('div');
@@ -100,4 +255,3 @@
   </script>
 </body>
 </html>
-
